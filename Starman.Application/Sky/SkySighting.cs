@@ -1,0 +1,12 @@
+namespace Starman.Application.Sky;
+
+public class SkySighting
+{
+    public string BodyName { get; set; } = string.Empty;
+    public double Altitude { get; set; }
+    public double Azimuth { get; set; }
+    public string CardinalDirection { get; set; } = string.Empty;
+    public double Magnitude { get; set; }
+    public string VisibilityStart { get; set; } = string.Empty;
+    public string VisibilityEnd { get; set; } = string.Empty;
+}

@@ -1,25 +1,40 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.37314.3 d17.14
+VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starman", "Starman.csproj", "{7E31B812-5615-4C80-93AD-A5E197B8AADF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starman.Domain", "Starman.Domain\Starman.Domain.csproj", "{7223D81A-2DDA-4A75-8112-3FDED386745F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starman.Application", "Starman.Application\Starman.Application.csproj", "{B42B44FA-7BC0-4BDB-8CA1-22F4BB527042}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starman.Infrastructure", "Starman.Infrastructure\Starman.Infrastructure.csproj", "{6B293AB9-537C-45A6-8FDB-F56B131AC5EE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starman.API", "Starman.API\Starman.API.csproj", "{A8185BC4-D475-4D10-A6A9-3A98AAF4834D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
-	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{7E31B812-5615-4C80-93AD-A5E197B8AADF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{7E31B812-5615-4C80-93AD-A5E197B8AADF}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{7E31B812-5615-4C80-93AD-A5E197B8AADF}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{7E31B812-5615-4C80-93AD-A5E197B8AADF}.Release|Any CPU.Build.0 = Release|Any CPU
-	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
-	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {90E2BC4D-042E-4917-A43A-794846ABBC3F}
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7223D81A-2DDA-4A75-8112-3FDED386745F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7223D81A-2DDA-4A75-8112-3FDED386745F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7223D81A-2DDA-4A75-8112-3FDED386745F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7223D81A-2DDA-4A75-8112-3FDED386745F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B42B44FA-7BC0-4BDB-8CA1-22F4BB527042}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B42B44FA-7BC0-4BDB-8CA1-22F4BB527042}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B42B44FA-7BC0-4BDB-8CA1-22F4BB527042}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B42B44FA-7BC0-4BDB-8CA1-22F4BB527042}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B293AB9-537C-45A6-8FDB-F56B131AC5EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B293AB9-537C-45A6-8FDB-F56B131AC5EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B293AB9-537C-45A6-8FDB-F56B131AC5EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B293AB9-537C-45A6-8FDB-F56B131AC5EE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A8185BC4-D475-4D10-A6A9-3A98AAF4834D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A8185BC4-D475-4D10-A6A9-3A98AAF4834D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A8185BC4-D475-4D10-A6A9-3A98AAF4834D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A8185BC4-D475-4D10-A6A9-3A98AAF4834D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
