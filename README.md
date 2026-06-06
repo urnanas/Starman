@@ -1,238 +1,184 @@
-# Starman - API de Visibilidade Celeste
+# Starman
 
-Mini-API que integra com a [Astronomy API](https://docs.astronomyapi.com/) para fornecer informações sobre quais corpos celestes estão visíveis no céu, dado uma localização geográfica e hora.
+API REST que integra com a [Astronomy API](https://docs.astronomyapi.com/) para informar quais corpos celestes estão visíveis no céu a partir de uma localização e horário. Autenticação via JWT e histórico de avistamentos por usuário.
 
-**Arquitetura:** Clean Architecture com Domain-Driven Design (entidades anêmicas em Domain, orquestração em Application, implementações em Infrastructure).
+## Arquitetura
+
+Clean Architecture organizada por feature (vertical slice). As dependências apontam para dentro: a Application define as interfaces, a Infrastructure as implementa.
+
+```
+Starman.Domain/          Entidades (User, Sighting)
+Starman.Application/      Contratos e DTOs por feature (Auth, Sky, History)
+Starman.Infrastructure/   Implementações: EF Core, Astronomy API, JWT, BCrypt
+Starman.API/             Controllers e composição (Program.cs)
+```
+
+## Stack
+
+- .NET 8 / ASP.NET Core
+- PostgreSQL 18 + EF Core 8 (Npgsql)
+- JWT (HS256) + BCrypt
+- IMemoryCache
 
 ## Setup
 
-### 1. Postgres 18 (local)
+### 1. Banco
 
-Certifique-se de que o PostgreSQL está rodando em `localhost:5432`.
+PostgreSQL rodando em `localhost:5432`. Criar o banco:
 
 ```bash
-# Criar banco de dados
 createdb starman_db
-
-# Testar conexão
-psql -h localhost -U postgres -d starman_db
 ```
 
-**⚠️ ATENÇÃO:** Ajuste a connection string em `appsettings.json` com suas credenciais Postgres reais se a senha não for `postgres`.
+### 2. Configuração
 
-### 2. Aplicar migrations
+Credenciais ficam em `Starman.API/appsettings.Development.json` (fora do controle de versão). O `appsettings.json` contém apenas placeholders. Estrutura esperada:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=starman_db;Username=postgres;Password=postgres"
+  },
+  "Jwt": {
+    "Secret": "chave-com-no-minimo-32-caracteres"
+  },
+  "Astronomy": {
+    "ApplicationId": "seu-application-id",
+    "ApplicationSecret": "seu-application-secret"
+  }
+}
+```
+
+### 3. Migrations
 
 ```bash
-cd d:\Git\Starman
 dotnet ef database update -p Starman.Infrastructure -s Starman.API
 ```
 
-Isso criará as tabelas e inserirá 3 usuários seed:
-- **João** / senha: `senha123`
-- **Yohana** / senha: `senha123`
-- **Eduardo** / senha: `senha123`
+Os usuários não são criados por seed; são inseridos diretamente no banco. O hash da senha é gerado com BCrypt.
 
-### 3. Rodar a API
+### 4. Executar
 
 ```bash
 cd Starman.API
 dotnet run
 ```
 
-A API estará em `https://localhost:7042` (ou `http://localhost:5118`).
-
-Swagger disponível em `https://localhost:7042/swagger`.
+API em `http://localhost:5075`. Swagger em `http://localhost:5075/swagger`.
 
 ## Endpoints
 
-### `POST /api/auth/login`
+Todos os endpoints de `/sky` exigem o header `Authorization: Bearer <token>`.
 
-Autentica um usuário e retorna JWT.
+### POST /login
 
-**Request:**
+Autentica e retorna um JWT (validade 24h).
+
+Request:
 ```json
-{
-  "nome": "João",
-  "senha": "senha123"
-}
+{ "name": "Eduardo", "password": "senha123" }
 ```
 
-**Response:**
+Response:
 ```json
-{
-  "token": "eyJhbGc...",
-  "nome": "João"
-}
+{ "token": "eyJhbGc...", "name": "Eduardo" }
 ```
 
-Use o token no header: `Authorization: Bearer {token}`
+### GET /sky
 
----
+Corpos celestes visíveis no momento, ordenados por brilho.
 
-### `GET /api/sky?latitude=X&longitude=Y&elevation=Z`
+Query params: `latitude`, `longitude` (graus decimais), `elevation` (metros, opcional, default 0).
 
-Retorna os corpos celestes visíveis agora, ranqueados por brilho, com:
-- Altitude (graus acima do horizonte; >0 = visível)
-- Azimute (0–360°; pra qual direção apontar)
-- Magnitude (brilho)
-- Direção cardinal (N, NO, O, OSO, etc.)
-- Janela de visibilidade (tempo até desaparecer)
-- Uma frase em português descrevendo o melhor corpo visível
-
-**Query params:**
-- `latitude` (float): em graus decimais, ex.: -23.5505 (São Paulo)
-- `longitude` (float): em graus decimais, ex.: -46.6333 (São Paulo)
-- `elevation` (float, optional): em metros; default = 0
-
-**Exemplo:**
-```
-GET /api/sky?latitude=-23.5505&longitude=-46.6333&elevation=760
-Authorization: Bearer {token}
-```
-
-**Response:**
+Response:
 ```json
 {
   "visibleBodies": [
     {
-      "bodyName": "Venus",
-      "altitude": 22.95,
-      "azimuth": 311.13,
-      "cardinalDirection": "NO",
-      "magnitude": -3.97,
-      "visibilityWindow": "até 20:15 (aprox.)",
-      "descrition": ""
-    },
-    {
-      "bodyName": "Jupiter",
-      "altitude": 26.23,
-      "azimuth": 320.12,
-      "cardinalDirection": "NO",
-      "magnitude": -1.86,
-      "visibilityWindow": "até 20:45 (aprox.)",
-      "descrition": ""
+      "bodyName": "Lua",
+      "altitude": 76.5,
+      "azimuth": 55.09,
+      "cardinalDirection": "NE",
+      "magnitude": -10.86,
+      "visibilityStart": "03:56",
+      "visibilityEnd": "07:56"
     }
   ],
-  "mainMessage": "Boa noite, João. Se você olhar para o NO (Noroeste) nos próximos minutos, poderá ver Venus brilhando no céu (magnitude -3.97). até 20:15 (aprox.)."
+  "mainMessage": "Boa noite, Eduardo. Se você olhar para o céu entre 03:56 e 07:56, ao seu nordeste, poderá ver Lua."
 }
 ```
 
----
+### GET /sky/forecast
 
-## Configuração (secrets)
+Próximo horário de visibilidade de cada corpo celeste nos próximos 15 dias. Internamente consulta a Astronomy API em vários horários da noite.
 
-As credenciais da Astronomy API estão em `appsettings.json` — **NUNCA commite credenciais reais em produção**. Use `dotnet user-secrets` pra dev:
+Query params: `latitude`, `longitude`, `elevation` (opcional).
 
-```bash
-# Set secrets localmente
-dotnet user-secrets set "Astronomy:ApplicationId" "976ceef0-2366-496a-8cc6-3074ab9e4b3d" -p Starman.API
-dotnet user-secrets set "Astronomy:ApplicationSecret" "..." -p Starman.API
-dotnet user-secrets set "Jwt:Secret" "sua-chave-secreta-min-32-chars" -p Starman.API
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." -p Starman.API
+Response:
+```json
+{
+  "bodies": [
+    {
+      "bodyName": "Vênus",
+      "date": "2026-06-06",
+      "time": "19:00",
+      "altitude": 23.15,
+      "azimuth": 311.36,
+      "cardinalDirection": "NO",
+      "magnitude": -3.97,
+      "message": "Você poderá ver Vênus hoje, às 19:00, olhando para o noroeste."
+    }
+  ]
+}
 ```
 
-A `appsettings.json` já tem valores padrão de dev, mas **mude a senha do Postgres** se a sua for diferente de `postgres`.
+### POST /sky/history
 
----
+Marca um avistamento como visto. O corpo da requisição é um item retornado por `/sky/forecast`.
 
-## Lógica de Visibilidade
-
-O endpoint `/sky` chama a Astronomy API e:
-
-1. Busca **todas** as posições dos corpos (Sun, Moon, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto) no instante atual.
-2. Filtra:
-   - **Altitude > 5°** (acima do horizonte, evitando refração perto da borda)
-   - **Sol < -6°** (céu escuro o bastante; crepúsculo civil já passou)
-   - **Magnitude ≤ ~4** (brilho visível a olho nu em cidade)
-3. Ranqueia por brilho (menor magnitude = mais brilhante).
-4. Estima o tempo de visibilidade (taxa: ~2.5 min por grau de altitude até o horizonte).
-5. Converte azimute (0–360°) para ponto cardeal português (N, NNE, NE, ..., NO, NNO).
-
----
-
-## Detalhes técnicos
-
-### Auth
-- JWT com HS256
-- Validade: 24h
-- Issuer: "Starman"
-- Audience: "StarmanClient"
-- Claims: `NameIdentifier` (userId), `Name` (nome do usuário)
-
-### Database
-- **EF Core 8.0** com **Npgsql**
-- **BCrypt** para hash de senha (workfactor: default)
-- Tabela `Users(Id, Nome, PasswordHash)`
-
-### Cache
-- **IMemoryCache** por (lat, lon, hora arredondada) — TTL 30 min
-- Evita spam à Astronomy API
-
-### Astronomy API
-- **Basic Auth** (base64 de `appId:appSecret`)
-- Endpoint principal: `GET /api/v2/bodies/positions`
-- Rate limit: 429 por IP (sem quota oficial documentada)
-
----
-
-## ⚠️ Avisos de segurança
-
-1. **Credenciais expostas**: O `applicationSecret` da Astronomy API está versionado em `appsettings.json` (por ser um trabalho de faculdade). **Nunca faça isso em produção** — use `user-secrets`, variáveis de ambiente ou Azure Key Vault.
-
-2. **JWT Secret**: Mude o `Jwt:Secret` em produção para uma chave forte (≥32 caracteres).
-
-3. **HTTPS obrigatório**: Em produção, force HTTPS e configure CORS corretamente (`AllowedHosts`).
-
-4. **Postgres**: Mude a senha padrão `postgres` e configure autenticação de rede (`pg_hba.conf`).
-
-5. **Validation**: Os endpoints aceitam qualquer latitude/longitude — em produção, valide se estão dentro de ranges válidos (-90..90 lat, -180..180 lon).
-
----
-
-## Desenvolvimento
-
-### Estrutura
-
-```
-Starman.sln
-├─ Starman.Domain/           Entidade User (anêmica)
-├─ Starman.Application/       Interfaces, DTOs, Services (orquestração)
-├─ Starman.Infrastructure/    EF Core, Astronomy API, Auth, Hash
-└─ Starman.API/              Controllers, Program.cs, appsettings
+Request:
+```json
+{
+  "bodyName": "Vênus",
+  "date": "2026-06-06",
+  "time": "19:00",
+  "altitude": 23.15,
+  "azimuth": 311.36,
+  "cardinalDirection": "NO",
+  "magnitude": -3.97,
+  "message": "Você poderá ver Vênus hoje, às 19:00, olhando para o noroeste."
+}
 ```
 
-### Build & Test
+Response: o registro persistido, com `id` e `seenAt`.
 
-```bash
-dotnet build
-dotnet run -p Starman.API
+### GET /sky/history
+
+Lista os avistamentos marcados pelo usuário autenticado, mais recentes primeiro. O histórico é isolado por usuário.
+
+## Lógica de visibilidade
+
+Um corpo é considerado visível quando:
+
+- Altitude maior que 5 graus (acima do horizonte)
+- Altitude do Sol menor que -6 graus (céu escuro, após o crepúsculo civil)
+- Magnitude menor ou igual a 4 (brilho perceptível a olho nu)
+
+O azimute (0–360 graus) é convertido em ponto cardeal (N, NNE, NE, ..., NO, NNO). As respostas são cacheadas em memória por localização e horário para reduzir chamadas à Astronomy API.
+
+## Banco de dados
+
+```
+Users(Id, Name, PasswordHash)
+Sightings(Id, UserId, BodyName, ObservationDate, Altitude, Azimuth,
+          CardinalDirection, Magnitude, Message, SeenAt)
 ```
 
-Swagger em: `https://localhost:7042/swagger`
+`Sightings.UserId` é chave estrangeira para `Users.Id`.
 
----
+## Autenticação
 
-## Trabalho de Faculdade
-
-**Objetivo:** Mini-API com autenticação JWT, integração com API externa (Astronomy), persistência em Postgres e lógica de negócio em Clean Architecture.
-
-**Componentes:**
-- ✅ Clean Architecture (Domain, Application, Infrastructure, API)
-- ✅ Domínio anêmico (User sem lógica)
-- ✅ JWT com 24h
-- ✅ Astronomy API (altitude + azimute)
-- ✅ Postgres + EF Core + migrations
-- ✅ Cache em memória
-- ✅ 3 usuários seed
-- ✅ Swagger/OpenAPI
-
-**Features bônus não implementados:**
-- Star Chart (mapa do céu em PNG)
-- Moon Phase (imagem da fase da lua)
-- Eventos de eclipse
-
----
-
-**Autor:** Gerado com Claude Code + Astronomy API  
-**Data:** 2026-06-06  
-**Status:** ✅ Compilado, pronto pra testar
+- JWT HS256, validade de 24h
+- Issuer `Starman`, Audience `StarmanClient`
+- Claims: `NameIdentifier` (id do usuário), `Name` (nome)
+- Senhas armazenadas como hash BCrypt
