@@ -48,7 +48,7 @@ public class SkyForecastService(AstronomyClient astronomy, IMemoryCache cache) :
             foreach (var row in rows)
             {
                 var name = AstronomyParser.BodyName(row);
-                if (name is "Sun" or "Earth") continue;
+                if (name is "Sun" or "Earth" or "Moon") continue;
 
                 foreach (var position in row.GetProperty("positions").EnumerateArray())
                 {

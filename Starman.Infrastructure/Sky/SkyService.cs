@@ -30,7 +30,7 @@ public class SkyService(AstronomyClient astronomy, IMemoryCache cache) : ISkySer
         foreach (var row in rows)
         {
             var name = AstronomyParser.BodyName(row);
-            if (name is "Earth" or "Sun") continue;
+            if (name is "Earth" or "Sun" or "Moon") continue;
 
             var positions = row.GetProperty("positions");
             if (positions.GetArrayLength() == 0) continue;
